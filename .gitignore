@@ -1,0 +1,14 @@
+# Виртуальное окружение
+.venv/
+
+# Кэш Python
+__pycache__/
+*.pyc
+
+# Настройки среды разработки
+.idea/
+.vscode/
+
+# Результаты работы программы
+data/output.json
+data/app.log
