@@ -141,7 +141,12 @@ def show_stats(tasks: list[dict]) -> None:
 def load_data(path: Path) -> list[dict]:
     """Загружает задачи из JSON-файла."""
     text = path.read_text(encoding="utf-8")
+
+    if not text.strip():
+        return []
+
     tasks = json.loads(text)
+    validate_data(tasks)
     return tasks
 
 def save_data(path: Path, tasks: list[dict]) -> None:
@@ -150,18 +155,81 @@ def save_data(path: Path, tasks: list[dict]) -> None:
     text = json.dumps(tasks, ensure_ascii=False, indent=4)
     path.write_text(text, encoding="utf-8")
 
+def validate_data(tasks: list[dict]) -> None:
+    """Проверяет структуру и типы данных задач."""
+    if not isinstance(tasks, list):
+        raise ValueError("Ошибка: Ожидался список")
+
+    for task in tasks:
+        if not isinstance(task, dict):
+            raise ValueError("Ошибка: Каждый элемент списка должен бьть словарём")
+
+        if "title" not in task:
+            raise ValueError("Ошибка: Остсутствует название задачи")
+        if "priority" not in task:
+            raise ValueError("Ошибка: У задаче отсутствует приоритет")
+        if "status" not in task:
+            raise ValueError("Ошибка: У задачи отсутствует статус")
+        if "days_left" not in task:
+            raise ValueError("Ошибка: У задачи нет количества оставшихся дней")
+
+        if not isinstance(task["title"], str):
+            raise ValueError("Название задачи должно быть строкой")
+        if not isinstance(task["priority"], int):
+            raise ValueError("Приоритет задачи должен быть целым числом")
+        if not isinstance(task["status"], str):
+            raise ValueError("Статус задачи должен быть строкой")
+        if task["status"] not in ["open", "done"]:
+            raise ValueError("Допустимые статусы задачи: open и done")
+        if not isinstance(task["days_left"], int):
+            raise ValueError("Количество оставшихся дней должно быть целым числом")
+
 def main() -> int:
     """Управляет работой программы."""
     args = parse_args()
 
-    tasks = load_data(Path(args.input))
+    try:
+        tasks = load_data(Path(args.input))
+    except FileNotFoundError:
+        print("Ошибка: Файл не существует")
+        return 1
+    except IsADirectoryError:
+        print("Ошибка: Вместо файла указана папка")
+        return 1
+    except PermissionError:
+        print("Ошибка: Нет прав на чтение")
+        return 1
+    except json.JSONDecodeError:
+        print("Ошибка: Некорректный JSON")
+        return 3
+    except ValueError as e:
+        print(f"Ошибка структуры данных: {e}")
+        return 3
+    else:
+        if not tasks:
+            print(f"Предупреждение: входной файл '{args.input}' пуст")
+        print("Данные из файла взяты успешно")
 
     filters = build_filters(args)
 
     if args.mode == "process":
         result = process_tasks(tasks, filters)
-        save_data(Path(args.output), result)
-        print(f"Файл успешно сохранён в {args.output}")
+        try:
+            save_data(Path(args.output), result)
+        except PermissionError:
+            print("Ошибка: Нет прав на запись")
+            return 2
+        except IsADirectoryError:
+            print("Ошибка: Вместо выходного файла указана папка")
+            return 2
+        except FileExistsError:
+            print("Ошибка: На месте создаваемой папки уже существует файл")
+            return 2
+        except NotADirectoryError:
+            print("Ошибка: Некорректный путь к выходному файлу")
+            return 2
+        else:
+            print(f"Данные успешно сохранены в файле {args.output}")
 
     elif args.mode == "analyze":
         analyze_tasks(tasks, filters)

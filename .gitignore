@@ -12,3 +12,7 @@ __pycache__/
 # Результаты работы программы
 data/output.json
 data/app.log
+
+data/empty.json
+data/invalid.json
+data/wrong.json
