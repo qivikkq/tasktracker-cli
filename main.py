@@ -14,6 +14,9 @@ from tasktrackercli import TaskPipeline, TaskBoard
 
 import sys
 
+from pathlib import Path
+import json
+
 
 def parse_args() -> argparse.Namespace:
     """Обрабатывает аргументы командной строки"""
@@ -135,22 +138,30 @@ def show_stats(tasks: list[dict]) -> None:
         print(f"Средний приоритет: {sum(priorities)/len(priorities):.2f}")
     print("Просроченных или со сроком сегодня:", len(create_deadline_filter(0)(tasks)))
 
+def load_data(path: Path) -> list[dict]:
+    """Загружает задачи из JSON-файла."""
+    text = path.read_text(encoding="utf-8")
+    tasks = json.loads(text)
+    return tasks
+
+def save_data(path: Path, tasks: list[dict]) -> None:
+    """Сохраняет задачи в JSON-файл."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(tasks, ensure_ascii=False, indent=4)
+    path.write_text(text, encoding="utf-8")
+
 def main() -> int:
     """Управляет работой программы."""
     args = parse_args()
 
-    tasks = [
-        {"title": "Английский", "priority": 5,
-         "status": "open", "days_left": 2},
-        {"title": "Математика", "priority": 3,
-         "status": "done", "days_left": 0},
-        {"title": "Python", "priority": 4,
-         "status": "open", "days_left": 3}
-    ]
+    tasks = load_data(Path(args.input))
+
     filters = build_filters(args)
+
     if args.mode == "process":
         result = process_tasks(tasks, filters)
-        print(result)
+        save_data(Path(args.output), result)
+        print(f"Файл успешно сохранён в {args.output}")
 
     elif args.mode == "analyze":
         analyze_tasks(tasks, filters)
