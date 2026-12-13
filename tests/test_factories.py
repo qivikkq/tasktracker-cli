@@ -54,11 +54,11 @@ class TestFactories(unittest.TestCase):
         result = f(tasks)
 
         expected = [
-            {"priority": 2},
-            {"priority": 1},
-            {"priority": 2},
-            {"priority": 3}
+            {"priority": 5},
+            {"priority": 4}
         ]
+
+        self.assertEqual(result, expected)
 
     def test_status_filter(self):
         tasks = [
