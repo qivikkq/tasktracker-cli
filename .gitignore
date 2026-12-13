@@ -16,3 +16,8 @@ data/app.log
 data/empty.json
 data/invalid.json
 data/wrong.json
+
+# Служебные файлы сборки и установки пакета
+*.egg-info/
+build/
+dist/
