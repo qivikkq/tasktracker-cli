@@ -241,8 +241,6 @@ def main() -> int:
         if not tasks:
             print("Предупреждение: входной файл не содержит задач")
             logging.warning("Входной файл не содержит задач")
-            logging.info("Программа завершена с кодом 0")
-            return 0
 
     filters = build_filters(args)
 
