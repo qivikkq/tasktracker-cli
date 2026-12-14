@@ -134,17 +134,21 @@ def analyze_tasks(
 
 def show_stats(tasks: list[dict]) -> None:
     """Выводит статистику по задачам."""
+    board = TaskBoard(tasks)
+    stats = board.statistics()
+
     print("\nСтатистика задач")
     print("-" * 30)
-    print("Всего задач:", len(tasks))
-    print("Открытых задач: ", len(create_status_filter("open")(tasks)))
-    print("Выполненных задач:", len(create_status_filter("done")(tasks)))
-    if not tasks:
-        print("Предупреждение: задачи не найдены. Подсчет среднего приоритета невозможен.")
+    print("Всего задач:", stats["total"])
+    print("Открытых задач:", stats["open"])
+    print("Выполненных задач:", stats["done"])
+
+    if stats["average_priority"] is None:
+        print("Предупреждение: задачи не найдены.")
     else:
-        priorities = [task["priority"] for task in tasks]
-        print(f"Средний приоритет: {sum(priorities)/len(priorities):.2f}")
-    print("Просроченных или со сроком сегодня:", len(create_deadline_filter(0)(tasks)))
+        print(f"Средний приоритет: {stats['average_priority']:.2f}")
+
+    print("Просроченных или со сроком сегодня:", stats["overdue"])
 
 def load_data(path: Path) -> list[dict]:
     """Загружает задачи из JSON-файла."""

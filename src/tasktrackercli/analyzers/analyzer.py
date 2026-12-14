@@ -2,6 +2,11 @@
 
 from typing import Callable
 
+from ..factories import (
+    create_status_filter,
+    create_deadline_filter
+)
+
 
 class TaskBoard:
     """класс-доска задач, хранит список задач и применяет к ним фильтры"""
@@ -23,3 +28,18 @@ class TaskBoard:
     def history(self) -> list[str]:
         """Возвращает историю вызовов функций"""
         return self._history
+
+    def statistics(self) -> dict:
+        """Возвращает статистику по текущему списку задач."""
+        priorities = [task["priority"] for task in self._tasks]
+
+        return {
+            "total": len(self),
+            "open": len(create_status_filter("open")(self._tasks)),
+            "done": len(create_status_filter("done")(self._tasks)),
+            "average_priority": (
+                sum(priorities) / len(priorities)
+                if priorities else None
+            ),
+            "overdue": len(create_deadline_filter(0)(self._tasks))
+        }
