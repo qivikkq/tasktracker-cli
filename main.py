@@ -23,7 +23,14 @@ import logging
 def parse_args() -> argparse.Namespace:
     """Обрабатывает аргументы командной строки"""
     parser = argparse.ArgumentParser(
-        description="Фильтрация и анализ задач"
+        description="Фильтрация и анализ задач",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Примеры запуска:\n"
+            "  python main.py -i data/input.json --min-priority 4\n"
+            "  python main.py -i data/input.json -m analyze --status open\n"
+            "  python main.py -i data/input.json -m stats"
+        )
     )
 
     parser.add_argument(
