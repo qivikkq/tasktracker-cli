@@ -1,7 +1,9 @@
 """Декораторы"""
 import functools
 from typing import Callable, Any
+import logging
 
+logger = logging.getLogger("tasktrackercli")
 
 def log_calls(func: Callable) -> Callable:
     """Логирует вызовы функций"""
@@ -13,11 +15,11 @@ def log_calls(func: Callable) -> Callable:
         if kwargs:
             parts.append(str(kwargs))
         if parts:
-            print(f"[LOG] Вызов '{func.__name__}' с аргументами {', '.join(parts)}")
+            logger.debug(f"Вызов '{func.__name__}' с аргументами {', '.join(parts)}")
         else:
-            print(f"[LOG] Вызов '{func.__name__}' без аргументов")
+            logger.debug(f"Вызов '{func.__name__}' без аргументов")
         result = func(*args, **kwargs)
-        print(f"[LOG] Результат: {result}")
+        logger.debug(f"[LOG] Результат: {result}")
         return result
 
     return wrapper

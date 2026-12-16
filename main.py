@@ -10,7 +10,7 @@ from tasktrackercli.factories import (
     create_deadline_filter
 )
 
-from tasktrackercli import TaskPipeline, TaskBoard, __version__
+from tasktrackercli import TaskPipeline, TaskBoard, __version__, setup_logging
 
 import sys
 
@@ -18,6 +18,8 @@ from pathlib import Path
 import json
 
 import logging
+
+logger = logging.getLogger("tasktrackercli")
 
 
 def parse_args() -> argparse.Namespace:
@@ -107,31 +109,27 @@ def build_filters(args: argparse.Namespace) -> list[Callable]:
 
 def process_tasks(
     tasks: list[dict],
-    filters: list[Callable],
-    verbose: bool = False
+    filters: list[Callable]
 ) -> list[dict]:
     """Обрабатывает задачи с помощью конвейера."""
     if not filters:
-        print("Предупреждение: фильтры не заданы. Задачи возвращены без изменений.")
         return tasks
 
     pipe = TaskPipeline(filters)
-    return pipe.process(tasks, verbose)
+    return pipe.process(tasks)
 
 def analyze_tasks(
     tasks: list[dict],
     filters: list[Callable]
 ) -> None:
     """Анализирует задачи с помощью TaskBoard."""
-    if not filters:
-        print("Предупреждение: фильтры не заданы.")
     print("\nРезультаты анализа задач")
     print("-" * 30)
     board = TaskBoard(tasks)
     print("Исходное количество:", len(tasks))
     for f in filters:
         board(f)
-        logging.info(
+        logger.debug(
             f"Применён фильтр: {f.__name__}. "
             f"Осталось задач: {len(board)}"
         )
@@ -151,7 +149,7 @@ def show_stats(tasks: list[dict]) -> None:
     print("Выполненных задач:", stats["done"])
 
     if stats["average_priority"] is None:
-        print("Предупреждение: задачи не найдены.")
+        logger.warning("Задачи не найдены.")
     else:
         print(f"Средний приоритет: {stats['average_priority']:.2f}")
 
@@ -203,92 +201,61 @@ def validate_data(tasks: list[dict]) -> None:
         if not isinstance(task["days_left"], int):
             raise ValueError("Количество оставшихся дней должно быть целым числом")
 
-def setup_logging() -> None:
-    """Настраивает запись событий в лог-файл."""
-    log_path = Path("data/app.log")
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    logging.basicConfig(
-        filename=log_path,
-        filemode="a",
-        encoding="utf-8",
-        level=logging.INFO,
-        format="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-
 def main() -> int:
     """Управляет работой программы."""
-    setup_logging()
-    logging.info(f"Запуск TaskTracker CLI v{__version__}")
-
     args = parse_args()
-    logging.info(f"Аргументы командной строки: {args}")
+    logger = setup_logging(Path("data/app.log"), args.verbose)
+    logger.info(f"Запуск TaskTracker CLI v{__version__}")
+    logger.debug(f"Аргументы командной строки: {args}")
 
     try:
         tasks = load_data(Path(args.input))
-        logging.info(f"Загружено задач: {len(tasks)}")
+        logger.info(f"Загружено задач: {len(tasks)}")
     except FileNotFoundError:
-        print("Ошибка: Файл не существует")
-        logging.error(f"Файл не существует: {args.input}")
+        logger.error(f"Файл не существует: {args.input}")
         return 1
     except IsADirectoryError:
-        print("Ошибка: Вместо файла указана папка")
-        logging.error(f"Вместо файла указана папка: {args.input}")
+        logger.error(f"Вместо файла указана папка: {args.input}")
         return 1
     except PermissionError:
-        print("Ошибка: Нет прав на чтение")
-        logging.error(f"Нет прав на чтение: {args.input}")
+        logger.error(f"Нет прав на чтение: {args.input}")
         return 1
     except json.JSONDecodeError:
-        print("Ошибка: Некорректный JSON")
-        logging.error(f"Некорректный JSON: {args.input}")
+        logger.error(f"Некорректный JSON: {args.input}")
         return 3
     except ValueError as e:
-        print(f"Ошибка структуры данных: {e}")
-        logging.error(f"Ошибка структуры данных: {e}")
+        logger.error(f"Ошибка структуры данных: {e}")
         return 3
     else:
         if not tasks:
-            print("Предупреждение: входной файл не содержит задач")
-            logging.warning("Входной файл не содержит задач")
+            logger.warning("Входной файл не содержит задач")
 
     filters = build_filters(args)
 
-    logging.info(f"Режим работы: {args.mode}")
-    logging.info(f"Создано фильтров: {len(filters)}")
+    logger.info(f"Режим работы: {args.mode}")
+    logger.info(f"Создано фильтров: {len(filters)}")
 
     if not filters and args.mode != "stats":
-        logging.warning("Фильтры не заданы")
-
-    if args.verbose:
-        print("Загружено задач:", len(tasks))
-        print("Режим работы:", args.mode)
-        print("Количество фильтров:", len(filters))
+        logger.warning("Фильтры не заданы")
 
     if args.mode == "process":
-        result = process_tasks(tasks, filters, args.verbose)
+        result = process_tasks(tasks, filters)
         try:
             save_data(Path(args.output), result)
         except PermissionError:
-            print("Ошибка: Нет прав на запись")
-            logging.error(f"Нет прав на запись: {args.output}")
+            logger.error(f"Нет прав на запись: {args.output}")
             return 2
         except IsADirectoryError:
-            print("Ошибка: Вместо выходного файла указана папка")
-            logging.error(f"Вместо выходного файла указана папка: {args.output}")
+            logger.error(f"Вместо выходного файла указана папка: {args.output}")
             return 2
         except FileExistsError:
-            print("Ошибка: На месте создаваемой папки уже существует файл")
-            logging.error(f"На месте создаваемой папки уже существует файл: {args.output}")
+            logger.error(f"На месте создаваемой папки уже существует файл: {args.output}")
             return 2
         except NotADirectoryError:
-            print("Ошибка: Некорректный путь к выходному файлу")
-            logging.error(f"Некорректный путь к выходному файлу: {args.output}")
+            logger.error(f"Некорректный путь к выходному файлу: {args.output}")
             return 2
         else:
-            print(f"Данные успешно сохранены в файле {args.output}")
-            logging.info(f"Результат сохранён: {args.output}")
+            logger.info(f"Результат сохранён: {args.output}")
 
     elif args.mode == "analyze":
         analyze_tasks(tasks, filters)
@@ -296,7 +263,7 @@ def main() -> int:
     elif args.mode == "stats":
         show_stats(tasks)
 
-    logging.info("Программа успешно завершена")
+    logger.info("Программа успешно завершена")
     return 0
 
 if __name__ == "__main__":
