@@ -21,3 +21,7 @@ data/wrong.json
 *.egg-info/
 build/
 dist/
+
+# Файлы профилирования
+*.prof
+*.out
