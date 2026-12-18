@@ -62,15 +62,17 @@ tasktracker-cli/
 
 Файлы `data/output.json` и `data/app.log` создаются при работе программы и не отслеживаются Git.
 
+
 ## Установка
 
 Требования: Python 3.9+ и Git. Внешние зависимости для работы утилиты отсутствуют.
 
 ```bash
-git clone https://github.com/qivikkq/tasktracker-cli.git
+git clone -b lab11 https://github.com/qivikkq/tasktracker-cli.git
 cd tasktracker-cli
 python -m pip install -e .
 ```
+
 
 ## Примеры запуска
 
@@ -174,6 +176,7 @@ python -m unittest discover tests -v
 Для логирования используется модуль `logging`.
 
 Сообщения записываются в консоль и в файл `data/app.log`.
+Используются четыре уровня логирования: DEBUG, INFO, WARNING и ERROR.
 По умолчанию в консоли отображаются сообщения уровня INFO и выше.
 При использовании флага `--verbose` (`-v`) отображаются также сообщения уровня DEBUG.
 
@@ -183,12 +186,19 @@ python -m unittest discover tests -v
 
 [Отчёт по отладке](REPORT_DEBUGGING.md)
 
+
 ## Профилирование
 
 Для исследования производительности использовались модули
 `cProfile`, `pstats` и `timeit`.
 
-Для запуска микробенчмарка:
+Запуск профилирования через cProfile:
+
+```bash
+python -m cProfile -s cumulative main.py -i data/input.json --mode process
+```
+
+Запуск микробенчмарка через timeit:
 
 ```bash
 python benchmark.py
