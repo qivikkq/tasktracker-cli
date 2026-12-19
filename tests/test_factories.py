@@ -1,4 +1,5 @@
-import unittest
+import pytest
+
 from tasktrackercli.factories import (
     create_priority_filter,
     create_status_filter,
@@ -7,107 +8,63 @@ from tasktrackercli.factories import (
 )
 
 
-class TestFactories(unittest.TestCase):
-    def test_priority_filter(self):
-        tasks = [
-            {"priority": 2},
-            {"priority": 5},
-            {"priority": 4}
-        ]
+@pytest.mark.parametrize("threshold, expected", [
+    (2, ["A", "B", "C", "D"]),
+    (4, ["A", "C", "D"]),
+    (5, ["A", "D"]),
+    (6, [])
+])
+def test_priority_filter(sample_tasks, threshold, expected):
+    result = create_priority_filter(threshold)(sample_tasks)
+    assert [task["title"] for task in result] == expected
 
-        f = create_priority_filter(4)
-        result = f(tasks)
 
-        expected = [
-            {"priority": 5},
-            {"priority": 4}
-        ]
-        self.assertEqual(result, expected)
+def test_status_filter(sample_tasks):
+    result = create_status_filter("open")(sample_tasks)
+    assert result == [
+        sample_tasks[0],
+        sample_tasks[1],
+        sample_tasks[3]
+    ]
 
-    def test_empty_input(self):
-        tasks = []
 
-        f = create_priority_filter(4)
-        result = f(tasks)
+def test_deadline_filter(sample_tasks):
+    result = create_deadline_filter(3)(sample_tasks)
+    assert result == sample_tasks[:3]
 
-        expected = []
 
-        self.assertEqual(result, expected)
+def test_empty_input():
+    assert create_priority_filter(4)([]) == []
 
-    def test_all_filtered_out(self):
-        tasks = [{"priority": 2}]
 
-        f = create_priority_filter(4)
-        result = f(tasks)
+def test_priority_filters_independent(sample_tasks):
+    f1 = create_priority_filter(2)
+    f2 = create_priority_filter(5)
 
-        expected = []
+    assert f1(sample_tasks) == sample_tasks
+    assert f2(sample_tasks) == [
+        sample_tasks[0],
+        sample_tasks[3]
+    ]
 
-        self.assertEqual(result, expected)
 
-    def test_priority_all_passed(self):
-        tasks = [
-            {"priority": 5},
-            {"priority": 4}
-        ]
+def test_pipeline(sample_tasks):
+    f = create_pipeline([
+        create_priority_filter(4),
+        create_status_filter("open"),
+        create_deadline_filter(3)
+    ])
 
-        f = create_priority_filter(4)
-        result = f(tasks)
+    assert f(sample_tasks) == [sample_tasks[0]]
 
-        expected = [
-            {"priority": 5},
-            {"priority": 4}
-        ]
 
-        self.assertEqual(result, expected)
+def test_pipeline_order(sample_tasks):
+    def take_first(tasks):
+        return tasks[:1]
 
-    def test_status_filter(self):
-        tasks = [
-            {"status": "done"},
-            {"status": "open"}
-        ]
+    f = create_pipeline([
+        create_status_filter("done"),
+        take_first
+    ])
 
-        f = create_status_filter("open")
-        result = f(tasks)
-
-        expected = [{"status": "open"}]
-
-        self.assertEqual(result, expected)
-
-    def test_deadline_filter(self):
-        tasks = [
-            {"days_left": 1},
-            {"days_left": 7},
-            {"days_left": 3}
-        ]
-
-        f = create_deadline_filter(3)
-        result = f(tasks)
-
-        expected = [
-            {"days_left": 1},
-            {"days_left": 3}
-        ]
-
-        self.assertEqual(result, expected)
-
-    def test_pipeline(self):
-        tasks = [
-            {"priority": 5, "status": "open", "days_left": 2},
-            {"priority": 2, "status": "open", "days_left": 1},
-            {"priority": 4, "status": "done", "days_left": 3},
-            {"priority": 5, "status": "open", "days_left": 7}
-        ]
-
-        f = create_pipeline([
-            create_priority_filter(4),
-            create_status_filter("open"),
-            create_deadline_filter(3)
-        ])
-
-        result = f(tasks)
-
-        expected = [
-            {"priority": 5, "status": "open", "days_left": 2}
-        ]
-
-        self.assertEqual(result, expected)
+    assert f(sample_tasks) == [sample_tasks[2]]
