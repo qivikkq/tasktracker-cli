@@ -3,7 +3,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue?logo=python&logoColor=white) ![Version](https://img.shields.io/badge/version-1.0.0-orange) ![License](https://img.shields.io/badge/license-MIT-green)
 
-Консольная утилита для фильтрации, анализа и получения статистики по задачам. Разработана в рамках лабораторной работы № 10-11 на основе ЛР № 8.
+Консольная утилита для фильтрации, анализа и получения статистики по задачам. Разработана в рамках лабораторной работы № 10-12 на основе ЛР № 8.
 
 ## Вариант и предметная область
 
@@ -38,10 +38,13 @@ tasktracker-cli/
 │           └── processor.py
 ├── tests/
 │   ├── __init__.py
+│   ├── conftest.py
 │   ├── test_factories.py
 │   ├── test_decorators.py
 │   ├── test_analyzers.py
-│   └── test_pipeline.py
+│   ├── test_pipeline.py
+│   ├── test_edge_cases.py
+│   └── test_cli.py
 ├── data/
 │   └── input.json
 ├── examples/
@@ -56,6 +59,8 @@ tasktracker-cli/
 ├── REPORT.md
 ├── REPORT_DEBUGGING.md
 ├── REPORT_PROFILING.md
+├── REPORT_COVERAGE.md
+├── .coveragerc
 ├── LICENSE
 └── .gitignore
 ```
@@ -68,9 +73,9 @@ tasktracker-cli/
 Требования: Python 3.9+ и Git. Внешние зависимости для работы утилиты отсутствуют.
 
 ```bash
-git clone -b lab11 https://github.com/qivikkq/tasktracker-cli.git
+git clone -b lab12 https://github.com/qivikkq/tasktracker-cli.git
 cd tasktracker-cli
-python -m pip install -e .
+python -m pip install -r requirements.txt
 ```
 
 
@@ -165,11 +170,33 @@ python main.py -i data/input.json -m stats
 
 ## Тестирование
 
+Для модульного тестирования используется pytest.
+
+Запуск всех тестов:
+
 ```bash
-python -m unittest discover tests -v
+pytest tests/ -v
 ```
 
-Тесты проверяют фабрики фильтров, декораторы, классы `TaskBoard` и `TaskPipeline`.
+Тесты проверяют фабрики фильтров, декораторы, классы TaskBoard
+и TaskPipeline, граничные случаи, обработку исключений,
+консольный интерфейс и логирование.
+
+Используются фикстуры, параметризация и pytest.raises.
+
+## Покрытие кода
+
+Для измерения покрытия используется coverage.
+
+```bash
+coverage run -m pytest tests/ -v
+coverage report -m
+coverage html
+```
+
+Общее покрытие кода — **90%**.
+
+[Отчёт о покрытии кода](REPORT_COVERAGE.md)
 
 ## Логирование
 
